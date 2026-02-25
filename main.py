@@ -20,6 +20,13 @@ def calc_shodan_mmh3(data: bytes) -> int:
     return mmh3.hash(with_newlines)
 
 
+def calc_fofa_base64_value(data: bytes) -> str:
+    mmh3_value = calc_shodan_mmh3(data)
+    query = f'icon_hash="{mmh3_value}"'
+    qbase64 = base64.b64encode(query.encode("utf-8")).decode("utf-8")
+    return qbase64
+
+
 def read_local_file(file_path: str) -> tuple[bytes, str]:
     p = Path(file_path)
     if not p.is_file():
@@ -74,13 +81,22 @@ def main():
 
         raw_md5 = calc_raw_md5(data)
         mmh3_hash = calc_shodan_mmh3(data)
+        fofa_query_string = calc_fofa_base64_value(data)
 
         print(f"Source: {source}")
         print(f"raw_md5: {raw_md5}")
-        print(f"VT query: url.favicon.raw_md5:{raw_md5}")
         print(f"favicon hash (mmh3): {mmh3_hash}")
-        print(f"Shodan query: http.favicon.hash:{mmh3_hash}")
-        print(f'FOFA query: icon_hash="{mmh3_hash}"')
+        print()
+        print(
+            f"VT url: https://www.virustotal.com/gui/search/entity:url%20main_icon_md5:{raw_md5}"
+        )
+        print(
+            f"Shodan url: https://www.shodan.io/search?query=http.favicon.hash%3A{mmh3_hash}"
+        )
+        print(f"FOFA url: https://en.fofa.info/result?qbase64={fofa_query_string}")
+        print(
+            f"Censys url: https://platform.censys.io/search?q=services.http.response.favicons.md5_hash%3A{raw_md5}"
+        )
 
     except Exception as e:
         print(f"Error: {e}")
